@@ -32,10 +32,26 @@ Panduan langkah demi langkah ini dibuat agar seluruh fitur web (Dashboard Admin,
 ---
 
 ### Langkah 3: Instalasi Dependensi Ringan (Bebas Quota Limit)
-Di terminal Bash PythonAnywhere, jalankan perintah instalasi berikut:
+Di terminal Bash PythonAnywhere, jalankan perintah instalasi yang sesuai dengan versi Python Web App yang Anda pilih di **Langkah 1**:
+
+**Jika memilih Python 3.10 (Rekomendasi):**
 ```bash
-pip install --user -r requirements-pythonanywhere.txt
+pip3.10 install --user -r requirements-pythonanywhere.txt
 ```
+
+**Jika memilih Python 3.11:**
+```bash
+pip3.11 install --user -r requirements-pythonanywhere.txt
+```
+
+**Jika Web App menggunakan Python 3.12 atau 3.13:**
+*(Karena `tflite-runtime` legacy hanya sampai Python 3.11, Google menggantinya dengan paket resmi `ai-edge-litert`)*:
+```bash
+pip install --user ai-edge-litert opencv-python-headless Flask Werkzeug numpy Pillow pandas openpyxl
+```
+
+> **Catatan Penting:**
+> Perintah umum `pip` di console PythonAnywhere otomatis mengarah ke Python 3.13. Oleh karena itu, gunakan prefix versi eksplisit seperti `pip3.10` atau `pip3.11` agar library terinstal di direktori Python yang sama dengan Web App Anda.
 
 > **Mengapa menggunakan `requirements-pythonanywhere.txt`?**
 > 1. Akun gratis PythonAnywhere memiliki batas memori disk 512 MB. Full TensorFlow berukuran >500 MB sehingga sering gagal instalasi. `tflite-runtime` hanya berukuran **~5 MB** dan sudah cukup untuk mengeksekusi ke-5 model TFLite kita.
