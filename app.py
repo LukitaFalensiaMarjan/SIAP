@@ -217,6 +217,16 @@ def kiosk_route():
     return send_from_directory(WEB_DIR, "kiosk.html")
 
 
+@app.route("/assets/<path:filename>")
+def serve_assets(filename):
+    return send_from_directory(WEB_DIR / "assets", filename)
+
+
+@app.route("/uploads/<path:filename>")
+def serve_uploads(filename):
+    return send_from_directory(WEB_DIR / "uploads", filename)
+
+
 @app.route("/<path:path>")
 def static_files(path):
     clean_path = path.lower().replace("\\", "/")
