@@ -7,4 +7,11 @@ Pillow
 pandas
 openpyxl
 opencv-python-headless
-tflite-runtime
+
+# PENTING TENTANG INFERENSI TFLITE:
+# - Jika menggunakan Python 3.10 / 3.11: tflite-runtime
+# - Jika menggunakan Python 3.12 / 3.13+: ai-edge-litert (LiteRT resmi Google)
+# kiosk_inference.py otomatis mendeteksi salah satu dari keduanya.
+ai-edge-litert; python_version >= '3.12'
+tflite-runtime; python_version < '3.12'
+

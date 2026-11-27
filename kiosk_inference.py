@@ -170,11 +170,18 @@ def _load_model(item: str) -> LoadedModel:
             raise ValueError(f"Metadata ukuran input model {item} tidak valid")
 
         try:
-            import tflite_runtime.interpreter as tflite
-            interpreter = tflite.Interpreter(model_path=str(model_path))
+            # 1. Coba LiteRT resmi terbaru Google (mendukung Python 3.10 - 3.13+)
+            from ai_edge_litert.interpreter import Interpreter
+            interpreter = Interpreter(model_path=str(model_path))
         except ImportError:
-            import tensorflow as tf
-            interpreter = tf.lite.Interpreter(model_path=str(model_path))
+            try:
+                # 2. Coba tflite_runtime legacy (Python 3.8 - 3.11)
+                import tflite_runtime.interpreter as tflite
+                interpreter = tflite.Interpreter(model_path=str(model_path))
+            except ImportError:
+                # 3. Fallback ke TensorFlow penuh jika terinstal
+                import tensorflow as tf
+                interpreter = tf.lite.Interpreter(model_path=str(model_path))
         interpreter.allocate_tensors()
         input_detail = interpreter.get_input_details()[0]
         output_detail = interpreter.get_output_details()[0]
