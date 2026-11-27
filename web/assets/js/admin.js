@@ -599,16 +599,14 @@ async function loadAdminDashboard() {
       if (feedImg) {
         if (!feedImg.dataset.streamInit) {
           feedImg.dataset.streamInit = 'true';
-          feedImg.onerror = () => {
-            setTimeout(() => {
-              if (feedImg) feedImg.src = '/api/kiosk/live_stream?retry=' + Date.now();
-            }, 1200);
-          };
+          setInterval(() => {
+            if (activeKiosk && activeKiosk.online) {
+              feedImg.src = '/api/kiosk/live_frame?t=' + Date.now();
+            }
+          }, 2000);
         }
         if (activeKiosk.online) {
-          if (!feedImg.src.includes('/api/kiosk/live_stream')) {
-            feedImg.src = '/api/kiosk/live_stream?t=' + Date.now();
-          }
+          feedImg.src = '/api/kiosk/live_frame?t=' + Date.now();
         } else if (activeKiosk.frame_snapshot) {
           feedImg.src = activeKiosk.frame_snapshot;
         }

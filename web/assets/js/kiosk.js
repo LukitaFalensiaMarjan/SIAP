@@ -1566,8 +1566,8 @@ function initKioskHeartbeat() {
     }
   }
 
-  // Stream realtime setiap 120 ms (~8-10 FPS smooth video)
-  setInterval(pushRealtimeFrame, 120);
+  // Interval upload preview CCTV ke cloud diatur 2.5 detik agar tidak membebani worker server PythonAnywhere
+  setInterval(pushRealtimeFrame, 2500);
 
   async function sendHeartbeat() {
     const video = document.getElementById('kioskVideo');
