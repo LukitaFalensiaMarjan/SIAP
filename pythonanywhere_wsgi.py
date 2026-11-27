@@ -12,6 +12,12 @@
 
 import os
 import sys
+import time
+
+# 0. Set timezone server ke Asia/Jakarta (WIB: UTC+7)
+os.environ["TZ"] = "Asia/Jakarta"
+if hasattr(time, "tzset"):
+    time.tzset()
 
 # 1. Tentukan username dan folder proyek Anda di PythonAnywhere
 USERNAME = "NAMA_USERNAME_ANDA"  # <-- GANTI DENGAN USERNAME PYTHONANYWHERE ANDA

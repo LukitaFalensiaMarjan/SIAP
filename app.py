@@ -1,13 +1,32 @@
 import csv
 import io
 import json
+import os
 import re
 import sqlite3
 import threading
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from math import ceil
 from pathlib import Path
+
+# Set zona waktu proses ke Asia/Jakarta (WIB: UTC+7)
+os.environ["TZ"] = "Asia/Jakarta"
+if hasattr(time, "tzset"):
+    time.tzset()
+
+WIB = timezone(timedelta(hours=7))
+
+
+def now_wib() -> datetime:
+    """Mengembalikan datetime saat ini dalam zona waktu WIB (UTC+7)."""
+    return datetime.now(WIB).replace(tzinfo=None)
+
+
+def today_wib() -> date:
+    """Mengembalikan tanggal hari ini dalam zona waktu WIB (UTC+7)."""
+    return now_wib().date()
+
 
 import cv2
 from flask import Flask, Response, jsonify, make_response, redirect, request, send_from_directory, session
@@ -814,7 +833,7 @@ def kiosk_identity(data):
 
 
 def kiosk_session(student, session_id):
-    today = date.today().isoformat()
+    today = today_wib().isoformat()
     conn = get_db()
     row = None
     if session_id is not None and not isinstance(session_id, bool):
@@ -853,7 +872,7 @@ def kiosk_context():
     data = data or {}
 
     conn = get_db()
-    today = date.today().isoformat()
+    today = today_wib().isoformat()
 
     # Daftar mahasiswa kelas praktikum 3AEC1 untuk pilihan 1-klik di terminal kiosk
     student_rows = conn.execute(
@@ -915,7 +934,7 @@ _kiosk_frame_lock = threading.Lock()
 def kiosk_stream_frame():
     global _latest_kiosk_frame, _latest_kiosk_meta
     content_type = request.content_type or ""
-    now_iso = datetime.now().isoformat(timespec="seconds")
+    now_iso = now_wib().isoformat(timespec="seconds")
 
     if "image" in content_type or "octet-stream" in content_type:
         frame_bytes = request.get_data()
@@ -978,7 +997,7 @@ def kiosk_heartbeat():
     aktivitas = str(data.get("aktivitas", "Siaga mendeteksi")).strip()
     frame_snapshot = data.get("frame_snapshot")  # base64 data url image
 
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     if frame_snapshot and "," in frame_snapshot:
         try:
             import base64
@@ -1041,7 +1060,7 @@ def get_kiosk_devices():
     ).fetchall()
     conn.close()
 
-    now = datetime.now()
+    now = now_wib()
     devices = []
     for row in rows:
         item = dict(row)
@@ -1062,7 +1081,7 @@ def student_overview():
     if error:
         return error
 
-    today = date.today().isoformat()
+    today = today_wib().isoformat()
     conn = get_db()
     session_rows = conn.execute(
         "SELECT * FROM sesi WHERE aktif = 1 AND kelas = ? AND tanggal = ? "
@@ -1336,7 +1355,7 @@ def student_submit_compensation():
     )
     menit_kompen = comp_minutes or 0
 
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     conn.execute(
         """
         INSERT INTO kompensasi_pelunasan
@@ -1383,7 +1402,7 @@ def kiosk_scan():
             return jsonify({"error": f"Model wajah tidak dapat dijalankan: {exc}"}), 503
 
     # Cari sesi aktif hari ini
-    today = date.today().isoformat()
+    today = today_wib().isoformat()
     conn = get_db()
     session_row = None
     rule = None
@@ -1623,7 +1642,7 @@ def kiosk_attendance():
         try:
             uploads_dir = WEB_DIR / "uploads" / "absensi"
             uploads_dir.mkdir(parents=True, exist_ok=True)
-            time_tag = datetime.now().strftime("%Y%m%d_%H%M%S")
+            time_tag = now_wib().strftime("%Y%m%d_%H%M%S")
             fname = f"scan_{student['nim']}_{session_row['id']}_{time_tag}.jpg"
             fpath = uploads_dir / fname
             cv2.imwrite(str(fpath), snap_frame)
@@ -1640,7 +1659,7 @@ def kiosk_attendance():
 
         if duplicate:
             # Mahasiswa bisa absen ulang selama masa pengujian: perbarui waktu scan, APD, menit telat, & kompensasi
-            new_waktu = datetime.now().isoformat(timespec="seconds")
+            new_waktu = now_wib().isoformat(timespec="seconds")
             conn.execute(
                 """
                 UPDATE absensi
@@ -1672,7 +1691,7 @@ def kiosk_attendance():
                 (
                     student["nim"],
                     session_row["id"],
-                    datetime.now().isoformat(timespec="seconds"),
+                    now_wib().isoformat(timespec="seconds"),
                     values["helm"],
                     values["baju"],
                     values["jeans"],
@@ -1687,7 +1706,7 @@ def kiosk_attendance():
 
         # Hitung keterlambatan dan kompensasi
         late_minutes, compensation = attendance_tardiness(
-            session_row["tanggal"], session_row["jam_mulai"], datetime.now().isoformat(timespec="seconds")
+            session_row["tanggal"], session_row["jam_mulai"], now_wib().isoformat(timespec="seconds")
         )
 
         # Catat otomatis SP Lisan 1 untuk setiap presensi dengan APD tidak lengkap
@@ -1698,7 +1717,7 @@ def kiosk_attendance():
         if status == "kurang" or missing_apd:
             period = active_academic_period(conn)
             period_id = period["id"] if period else 1
-            now_iso = datetime.now().isoformat(timespec="seconds")
+            now_iso = now_wib().isoformat(timespec="seconds")
             catatan_sp = f"SP Lisan 1: Pelanggaran ketidaklengkapan atribut APD ({', '.join(missing_apd) if missing_apd else 'APD tidak lengkap'})"
             
             existing_case = conn.execute(
@@ -1843,7 +1862,7 @@ def attendance_api():
             (
                 nim,
                 sesi_id,
-                datetime.now().isoformat(timespec="seconds"),
+                now_wib().isoformat(timespec="seconds"),
                 hasil_apd["helm"],
                 hasil_apd["baju"],
                 hasil_apd["jeans"],
@@ -1947,7 +1966,7 @@ def active_academic_period(conn):
     if row:
         return dict(row)
     # Otomatis buat periode akademik default aktif jika belum ada
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     conn.execute(
         """
         INSERT INTO periode_akademik (nama, tanggal_mulai, tanggal_selesai, aktif, dibuat_oleh, dibuat_pada)
@@ -2079,7 +2098,7 @@ def create_followup_period():
         conn.close()
         return jsonify({"error": "Rentang semester bertumpang tindih dengan periode yang sudah tersimpan"}), 409
 
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     conn.execute("UPDATE periode_akademik SET aktif = 0 WHERE aktif = 1")
     cursor = conn.execute(
         """
@@ -2160,7 +2179,7 @@ def confirm_followup_violation(attendance_id):
     else:
         sp_level = 1
 
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     cursor = conn.execute(
         """
         INSERT INTO kasus_tindak_lanjut
@@ -2238,7 +2257,7 @@ def dismiss_followup_violation(attendance_id):
         conn.close()
         return jsonify({"error": "Tindak lanjut untuk absensi ini sudah diproses"}), 409
 
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     cursor = conn.execute(
         """
         INSERT INTO kasus_tindak_lanjut
@@ -2290,7 +2309,7 @@ def issue_followup_warning(case_id):
     if case["status"] != "draf":
         conn.close()
         return jsonify({"error": "Hanya draf yang dapat diterbitkan"}), 409
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     updated = conn.execute(
         """
         UPDATE kasus_tindak_lanjut
@@ -2353,7 +2372,7 @@ def update_jeans(attendance_id):
         "UPDATE absensi SET jeans = ?, status = ? WHERE id = ?",
         (result["jeans"], result["status"], attendance_id),
     )
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     conn.execute(
         "INSERT INTO audit_log (pengguna_id, aksi, detail, waktu) VALUES (?, ?, ?, ?)",
         (
@@ -2381,7 +2400,7 @@ def admin_verifikasi_apd_list():
     date_rows = conn.execute("SELECT DISTINCT tanggal FROM sesi ORDER BY tanggal DESC").fetchall()
     dates = [r["tanggal"] for r in date_rows if r["tanggal"]]
 
-    today_str = date.today().isoformat()
+    today_str = today_wib().isoformat()
     if today_str not in dates:
         dates.insert(0, today_str)
 
@@ -2632,7 +2651,7 @@ def admin_verifikasi_apd_update(attendance_id):
     )
 
     # Sinkronisasi Kasus Tindak Lanjut & SP Mahasiswa
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     missing_apd = [k for k in wajib if current_vals.get(k) in (0, False)]
     existing_case = conn.execute(
         "SELECT id, status, catatan FROM kasus_tindak_lanjut WHERE absensi_id = ?",
@@ -2704,7 +2723,7 @@ def admin_verifikasi_apd_update(attendance_id):
             )
 
     # Catat riwayat verifikasi
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_wib().isoformat(timespec="seconds")
     conn.execute(
         """
         INSERT INTO verifikasi_apd
@@ -2901,7 +2920,7 @@ def export_attendance_report():
     response = make_response("\ufeff" + output.getvalue())
     response.headers["Content-Type"] = "text/csv; charset=utf-8"
     response.headers["Content-Disposition"] = (
-        f"attachment; filename=laporan-absensi-{date.today().isoformat()}.csv"
+        f"attachment; filename=laporan-absensi-{today_wib().isoformat()}.csv"
     )
     return response
 
@@ -2913,7 +2932,7 @@ def dashboard_summary():
         return error
 
     period = request.args.get("period", "all")
-    today = date.today()
+    today = today_wib()
     if period == "today":
         date_from = date_to = today.isoformat()
     elif period == "week":
@@ -3023,7 +3042,7 @@ def dashboard_summary():
     ).fetchall()
     # Ambil status kiosk monitoring
     kiosk_rows = conn.execute("SELECT * FROM perangkat_kiosk ORDER BY id ASC").fetchall()
-    now_dt = datetime.now()
+    now_dt = now_wib()
     kiosk_devices = []
     for k_row in kiosk_rows:
         kd = dict(k_row)
@@ -3284,7 +3303,7 @@ def init_db():
             ],
         )
 
-    today_iso = date.today().isoformat()
+    today_iso = today_wib().isoformat()
     if conn.execute("SELECT COUNT(*) FROM sesi WHERE tanggal = ? AND kelas = '3AEC1'", (today_iso,)).fetchone()[0] == 0:
         admin = conn.execute(
             "SELECT id, nama FROM pengguna WHERE identifier = 'dosen01'"
