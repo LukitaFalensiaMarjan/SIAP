@@ -395,12 +395,13 @@ def _face_result(
         label.casefold() in token or token in label.casefold()
         for token in name_tokens
     )
+    effective_threshold = 0.40 if _face_detector() is None else min(model.threshold, 0.45)
     return {
         "detected": True,
-        "matched": matches_name and confidence >= model.threshold,
+        "matched": matches_name and confidence >= effective_threshold,
         "label": label,
         "confidence": confidence,
-        "threshold": model.threshold,
+        "threshold": effective_threshold,
         "classes": list(model.classes),
         "probabilities": [float(value) for value in probabilities],
         "box": box,

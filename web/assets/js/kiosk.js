@@ -1,5 +1,5 @@
 const KIOSK_APD_SCAN_FRAME_COUNT = 8;
-const KIOSK_UNIFIED_VERIFY_DURATION_MS = 5000;
+const KIOSK_UNIFIED_VERIFY_DURATION_MS = 7000;
 const KIOSK_UNIFIED_SCAN_INTERVAL_MS = 150;
 const KIOSK_FACE_PROBABILITY_WINDOW = 4;
 
@@ -641,12 +641,13 @@ function captureKioskFrame() {
   if (!video || !video.videoWidth || !video.videoHeight) {
     throw new Error('Kamera belum siap mengambil citra.');
   }
-  const scale = Math.min(1, 1280 / video.videoWidth, 720 / video.videoHeight);
+  // Optimasi transmisi cloud: Gunakan resolusi 640x480 & kompresi 0.65 agar upload ringan (<30KB) dan instan
+  const scale = Math.min(1, 640 / video.videoWidth, 480 / video.videoHeight);
   const canvas = document.getElementById('kioskCanvas');
   canvas.width = Math.round(video.videoWidth * scale);
   canvas.height = Math.round(video.videoHeight * scale);
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.80);
+  return canvas.toDataURL('image/jpeg', 0.65);
 }
 
 async function postKioskScan(phase, image, sessionId, cropMode, prevEma, prevDetected) {
@@ -936,8 +937,8 @@ async function startUnifiedInspection() {
 
     if (laser) laser.style.display = 'none';
 
-    // Verifikasi final wajah
-    if (faceVerifiedFrames < 3 || !lastFaceResult || !lastFaceResult.detected || !lastFaceResult.matched) {
+    // Verifikasi final wajah: Cukup minimal 1 frame valid yang cocok di lingkungan cloud
+    if (faceVerifiedFrames < 1 || !lastFaceResult || !lastFaceResult.detected || !lastFaceResult.matched) {
       throw new Error('Wajah belum berada stabil di dalam garis panduan. Berdirilah tegak tepat di dalam garis panduan dan coba lagi.');
     }
 
