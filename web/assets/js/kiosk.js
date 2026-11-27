@@ -13,7 +13,7 @@ const kioskState = {
   cameraSwitching: false,
   faceVerified: false,
   faceImages: [],
-  faceCropMode: 'hog',
+  faceCropMode: 'guide',
   apdImages: null,
   sessionId: null,
   apd: null,
@@ -1305,7 +1305,7 @@ function drawStandingHumanSilhouette(ctx, cw, ch, options) {
   const wBrim = Math.round(W * 0.52);
   const wNeck = Math.round(W * 0.20);
   const wShoulder = Math.round(W * 0.92);
-  const wChest = Math.round(W * 0.80);
+  const wChest = Math.round(W * 0.65);
   const wWaist = Math.round(W * 0.66);
   const wHips = Math.round(W * 0.74);
   const wKnee = Math.round(W * 0.23);

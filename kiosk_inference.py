@@ -291,7 +291,8 @@ def _face_crop_and_box(frame: np.ndarray, crop_mode: str) -> tuple[np.ndarray | 
     if not faces:
         faces = detector(rgb, 1)
     if not faces:
-        return None, None, 0, "none"
+        # Fallback toleran ke siluet panduan tengah jika dlib HOG terhalang helm atau jarak kamera jauh
+        return _face_crop_and_box(frame, "guide")
 
     face_count = len(faces)
 
@@ -330,7 +331,8 @@ def _face_crop_and_box(frame: np.ndarray, crop_mode: str) -> tuple[np.ndarray | 
     if not valid_candidates:
         if too_close_count > 0:
             return None, None, face_count, "too_close"
-        return None, None, face_count, "outside"
+        # Fallback cerdas ke mode guide siluet
+        return _face_crop_and_box(frame, "guide")
 
     # Pilih hanya 1 orang yang paling sentral di dalam garis siluet!
     x0, y0, x1, y1 = max(valid_candidates, key=lambda item: item[1])[0]
